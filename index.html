@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitness Check Scanner</title>
+<meta name="description" content="Barcode scannen und Proteinpulver, Weight Gainer, Riegel und Drinks nach dem Fitness Check (K1 bis K8, Pfad A, B, C) bewerten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f6,#070f26);--panel:light-dark(#fff,#0f1b3d);--ink:light-dark(#0e1626,#e8ecf5);--mut:light-dark(#566176,#9aa6c0);--line:light-dark(#d6dce7,#24335f);
+--band:#0b1f4b;--acc:#e0115f;
+--g:light-dark(#2e7d32,#74d17a);--gbg:light-dark(#e3f2e4,#10301f);
+--y:light-dark(#a65f00,#f2b54a);--ybg:light-dark(#fff1d6,#3a2a0c);
+--r:light-dark(#c62828,#ff8080);--rbg:light-dark(#fde5e5,#3d1414);
+--b:light-dark(#1f5fa8,#86b6ff);--bbg:light-dark(#e3eefb,#12264a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{background:var(--band);color:#fff;padding:22px 0 26px}
+header h1{font-size:clamp(30px,6vw,46px);font-weight:800}
+header p{margin:8px 0 0;color:#c4cde3;max-width:60ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:20px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.finder{position:relative;border-radius:18px;background:#13295e;border:2px solid #2c4790;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;color:#fff;width:100%;padding:0}
+.finder svg{width:62%;height:auto}
+.finder .cta{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;font-weight:700;padding:12px 22px;border-radius:999px;white-space:nowrap}
+.finder::before,.finder::after{content:"";position:absolute;inset:14px;border:3px solid #fff;border-radius:10px;clip-path:polygon(0 0,18% 0,18% 4px,4px 4px,4px 18%,0 18%,0 82%,4px 82%,4px calc(100% - 4px),18% calc(100% - 4px),18% 100%,0 100%,0 0,100% 0,100% 18%,calc(100% - 4px) 18%,calc(100% - 4px) 4px,82% 4px,82% 0,100% 0,100% 100%,82% 100%,82% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 82%,100% 82%);opacity:.8}
+.finder::after{display:none}
+#scanbox{border-radius:18px;overflow:hidden;background:#000;position:relative}
+#scanbox[hidden]{display:none}
+#reader{width:100%}
+#reader video{border-radius:0}
+.stop{position:absolute;top:10px;right:10px;z-index:5;background:#fff;color:#0b1f4b;border:0;border-radius:999px;padding:10px 16px;font-weight:700}
+.side{display:grid;gap:12px}
+.side label{font-weight:600;color:#dbe2f2;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1 1 180px}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+header input{background:#fff;color:#0e1626;border:0}
+.btn{min-height:44px;border-radius:10px;border:0;padding:10px 16px;font-weight:700;background:#fff;color:#0b1f4b}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid #5f78b8}
+.btn.acc{background:var(--acc);color:#fff}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+#msg{min-height:1.5em;font-size:15px;color:#ffd6e4}
+#msg.ok{color:#bfe8c2}
+main{padding:24px 0 40px}
+#result[hidden],#empty[hidden]{display:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.prod{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.prod img{width:84px;height:84px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.prod h2{font-size:clamp(22px,4vw,30px)}
+.prod .meta{color:var(--mut);font-size:14px;margin-top:4px}
+.verdict{margin-top:16px;border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.verdict .sum{font:800 clamp(48px,10vw,72px)/1 "Red Hat Display",sans-serif}
+.verdict .lab{font:800 clamp(22px,4vw,32px)/1.1 "Red Hat Display",sans-serif}
+.verdict p{margin:6px 0 0;font-size:15px}
+.v-g{background:var(--gbg);color:var(--g)}.v-y{background:var(--ybg);color:var(--y)}.v-r{background:var(--rbg);color:var(--r)}
+.verdict p{color:var(--ink)}
+.scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;font-size:13px}
+.scale div{padding:6px 8px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}
+.scale .on{border-color:currentColor;font-weight:700}
+.scale .s1.on{color:var(--g);background:var(--gbg)}.scale .s2.on{color:var(--y);background:var(--ybg)}.scale .s3.on{color:var(--r);background:var(--rbg)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:26px 0 12px}
+.bar h3{font-size:22px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;min-height:44px;min-width:44px;padding:6px 12px;font-weight:700;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:#e8ecf5;color:#0b1f4b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:#e8ecf5;color:#0b1f4b}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;display:grid;gap:8px;align-content:start}
+.card.path{border-color:var(--b)}
+.card .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card .id{font:800 15px "Red Hat Display",sans-serif;color:var(--mut);margin-right:6px}
+.card .t{font:800 17px "Red Hat Display",sans-serif}
+.card .pts{font:800 18px "Red Hat Display",sans-serif;white-space:nowrap}
+.card .why{font-size:14px;color:var(--mut);margin:0}
+.card .why b{color:var(--ink);font-weight:600}
+.card.need{border:2px dashed var(--y)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:40px;min-width:48px;border-radius:9px;border:1px solid var(--line);background:transparent;font-weight:700;position:relative;padding:4px 10px}
+.opts button.auto::after{content:"auto";position:absolute;top:-8px;right:-4px;font-size:10px;font-weight:700;background:var(--b);color:#fff;border-radius:6px;padding:0 4px;line-height:15px}
+.opts button[aria-pressed=true].c0{background:var(--gbg);color:var(--g);border-color:var(--g)}
+.opts button[aria-pressed=true].cm{background:var(--bbg);color:var(--b);border-color:var(--b)}
+.opts button[aria-pressed=true].c1,.opts button[aria-pressed=true].c2{background:var(--ybg);color:var(--y);border-color:var(--y)}
+.opts button[aria-pressed=true].ck{background:var(--rbg);color:var(--r);border-color:var(--r)}
+.p0{color:var(--g)}.pm{color:var(--b)}.p1,.p2{color:var(--y)}.pk{color:var(--r)}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--bbg);color:var(--b)}
+details.panel{margin-top:22px}
+details summary{cursor:pointer;font:800 19px "Red Hat Display",sans-serif;min-height:32px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px;margin-top:14px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.form .wide{grid-column:1/-1}
+.form textarea{min-height:110px;resize:vertical}
+.chk{display:flex!important;align-items:center;gap:10px;grid-template-columns:none}
+.chk input{width:22px;height:22px;min-height:0}
+.form h4{grid-column:1/-1;margin:8px 0 0;font:800 16px "Red Hat Display",sans-serif}
+.hist{display:grid;gap:8px;margin-top:12px}
+.hist button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:52px}
+.hist .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist .vv{font-weight:800;white-space:nowrap}
+#empty{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+#empty .panel h3{font-size:18px;margin-bottom:6px}
+#empty .panel p{margin:0;color:var(--mut);font-size:15px}
+.note{font-size:13px;color:var(--mut);margin-top:24px}
+a{color:var(--b)}
+#filereader{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<h1>Fitness Check Scanner</h1>
+<p>Barcode scannen, und die acht Kernpunkte plus Pfad A, B oder C werden aus der Packungsangabe vorausgefüllt. Was der Scanner nicht wissen kann, wählst du mit einem Tipp.</p>
+<div class="hero">
+<div>
+<button class="finder" id="scanBtn" aria-label="Kamera starten und Barcode scannen">
+<svg viewBox="0 0 200 110" aria-hidden="true" id="bars"></svg>
+<span class="cta">Barcode scannen</span>
+</button>
+<div id="scanbox" hidden><button class="stop" id="stopBtn">Abbrechen</button><div id="reader"></div></div>
+</div>
+<div class="side">
+<label for="code">Barcode eintippen</label>
+<form class="row" id="codeForm"><input id="code" inputmode="numeric" autocomplete="off" placeholder="z. B. 4008400401621"><button class="btn" type="submit">Suchen</button></form>
+<div class="row">
+<label class="btn ghost" for="photo" style="display:inline-grid;place-items:center">Foto vom Barcode</label>
+<input type="file" id="photo" accept="image/*" capture="environment" hidden>
+<button class="btn ghost" id="manualBtn" type="button">Etikett von Hand</button>
+<button class="btn ghost" id="demoBtn" type="button">Testetikett laden</button>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+</div>
+</div>
+</div>
+</header>
+
+<main class="wrap">
+<section id="empty">
+<div class="panel"><h3>1 · Scannen</h3><p>Die Produktdaten kommen aus Open Food Facts. Fehlt ein Produkt, trägst du Nährwerte und Zutaten vom Etikett ein.</p></div>
+<div class="panel"><h3>2 · Prüfen</h3><p>Jeder Punkt zeigt, was gefunden wurde, und die Stufe mit Markierung „auto“. Ein Tipp auf eine andere Stufe überschreibt sie.</p></div>
+<div class="panel"><h3>3 · Entscheiden</h3><p>3 oder weniger: empfehlenswert. 4 bis 9: gelegentlich. 10 oder mehr oder ein K.O.: eher meiden.</p></div>
+</section>
+
+<section id="result" hidden>
+<div class="panel">
+<div class="prod" id="prod"></div>
+<div class="verdict" id="verdict"></div>
+<div class="scale" id="scale"><div class="s1">Empfehlenswert · bis 3</div><div class="s2">Gelegentlich · 4 bis 9</div><div class="s3">Eher meiden · ab 10 / K.O.</div></div>
+</div>
+
+<div class="bar"><h3>Kern K1 bis K8</h3><button class="btn sm" id="resetOv" type="button" style="background:var(--panel);color:var(--ink);border:1px solid var(--line)">Anpassungen zurücksetzen</button></div>
+<div class="grid" id="core"></div>
+
+<div class="bar"><h3>Pfad</h3>
+<div class="seg" role="group" aria-label="Produktart" id="pathSeg">
+<button data-p="A">A · Pulver</button><button data-p="B">B · Gainer</button><button data-p="C">C · Riegel / Drink</button>
+</div></div>
+<div class="grid" id="path"></div>
+
+<details class="panel" id="dataPanel">
+<summary>Produktdaten prüfen und ergänzen</summary>
+<div class="form" id="form"></div>
+</details>
+</section>
+
+<section id="histWrap" hidden>
+<div class="bar"><h3>Zuletzt geprüft</h3><button class="btn sm" id="clearHist" type="button" style="background:var(--panel);color:var(--ink);border:1px solid var(--line)">Liste leeren</button></div>
+<div class="hist" id="hist"></div>
+</section>
+
+<p class="note">Orientierung, keine Diagnose. Die Grenzen der Stufen sind Richtwerte aus dem Fitness Check (Quellen siehe Testmappe, Seite 3). Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL), können unvollständig oder veraltet sein: im Zweifel die Packung lesen.</p>
+<div id="filereader"></div>
+</main>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+const fmt=(n,d=1)=>n==null?'–':(Math.round(n*10**d)/10**d).toLocaleString('de-CH');
+const L='a-zäöüßéèàâêîôûç';
+
+/* Barcode-Grafik */
+{const w=[3,1,2,1,1,3,2,1,1,2,3,1,1,1,2,2,1,3,1,2,1,1,3,1,2,1,2,3,1,1];let x=8,s='';w.forEach((b,i)=>{if(i%2===0)s+=`<rect x="${x}" y="8" width="${b*2.2}" height="80" fill="#fff"/>`;x+=b*2.2+1.6});$('#bars').innerHTML=s+`<rect x="0" y="52" width="200" height="3" fill="#e0115f"/>`}
+
+/* ---------- Zutaten zerlegen ---------- */
+function splitTop(s){const out=[];let d=0,cur='';for(let i=0;i<s.length;i++){const ch=s[i];if('([{'.includes(ch))d++;else if(')]}'.includes(ch))d=Math.max(0,d-1);if((ch===','||ch===';')&&d===0&&!(ch===','&&/\d/.test(s[i-1]||'')&&/\d/.test(s[i+1]||''))){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(x=>x.trim().replace(/[.\s]+$/,'')).filter(Boolean)}
+
+const CLASS=['antioxidationsmittel','emulgatoren','emulgator','farbstoffe','farbstoff','feuchthaltemittel','geliermittel','geschmacksverstärker','konservierungsstoffe','konservierungsstoff','säuerungsmittel','säureregulatoren','säureregulator','stabilisatoren','stabilisator','süssungsmittel','süßungsmittel','süssstoffe','süßstoffe','süssstoff','süßstoff','trennmittel','verdickungsmittel',
+'acidity regulators','acidity regulator','anti-caking agents','anti-caking agent','anticaking agent','antioxidants','antioxidant','emulsifiers','emulsifier','colours','colour','colors','color','humectants','humectant','gelling agents','gelling agent','flavour enhancers','flavour enhancer','flavor enhancer','preservatives','preservative','stabilisers','stabiliser','stabilizers','stabilizer','sweeteners','sweetener','thickeners','thickener','thickening agents','thickening agent','acids','acid',
+"correcteurs d'acidité","correcteur d'acidité",'antiagglomérants','antiagglomérant','antioxydants','antioxydant','émulsifiants','émulsifiant','colorants','colorant','gélifiants','gélifiant','exhausteurs de goût','exhausteur de goût','conservateurs','conservateur','acidifiants','acidifiant','stabilisants','stabilisant','édulcorants','édulcorant','épaississants','épaississant'].sort((a,b)=>b.length-a.length);
+const reClass=new RegExp(`^(${CLASS.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})(?![${L}])\\s*`,'i');
+const reKnown=/^(e\s?-?\d{3,4}[a-z]?\b|.*(lecithin|xanthan|guar|carrag|pektin|pectin|sucralose|acesulfam|aspartam|cyclamat|saccharin|steviol|sorbit|maltit|xylit|erythrit|isomalt|lactit|mannit|tocopherol|ascorbyl|polysorbat|cellulose|gummi arabicum|johannisbrot|silici?um ?dioxid|silicon dioxide|neotam|benzoat|sorbat|diglycerid|phosphat))/i;
+
+function parseAdd(text,out=[]){
+  let cont=null;
+  for(const seg0 of splitTop(text||'')){
+    const seg=seg0.replace(/^\d+[.,]?\d*\s*%\s*/,'');
+    const m=seg.match(reClass);
+    if(m){const cls=m[1];let rest=seg.slice(m[0].length).trim();
+      if(rest.startsWith(':')){rest=rest.slice(1).trim();out.push({cls,name:rest||cls});cont=cls}
+      else if(rest.startsWith('(')){const q=rest.lastIndexOf(')');splitTop(rest.slice(1,q>0?q:undefined)).forEach(x=>out.push({cls,name:x}));cont=null}
+      else{out.push({cls,name:rest||cls});cont=null}
+      continue}
+    if(cont&&reKnown.test(seg)){out.push({cls:cont,name:seg});continue}
+    cont=null;
+    groups(seg).forEach(g=>parseAdd(g,out));
+  }
+  return out}
+function groups(s){const g=[];let d=0,st=-1;for(let i=0;i<s.length;i++){const ch=s[i];if('(['.includes(ch)){if(d===0)st=i+1;d++}else if(')]'.includes(ch)&&d>0){d--;if(d===0){g.push(s.slice(st,i));st=-1}}}if(d>0&&st>=0)g.push(s.slice(st));return g}
+const firstThree=t=>splitTop(t||'').slice(0,3).map(s=>s.replace(/\s*[\(\[].*$/,'').replace(/^\d+[.,]?\d*\s*%\s*/,''));
+
+/* ---------- Warnliste Seite 3 ---------- */
+const K3=[
+ {g:'Süssstoffe',e:['950','951','962','952','961','954','960','960a','955'],n:/acesulfam|aspartam|cyclamat|neotam|saccharin|steviol|sucralose/i,any:1,m:'core'},
+ {g:'Azofarbstoffe',e:['129','122','124','110','102'],n:/allurarot|allura red|azorubin|carmoisin|cochenillerot|ponceau|gelborange|sunset yellow|tartrazin/i,any:1,m:'core'},
+ {g:'Chinolingelb',e:['104'],n:/chinolingelb|quinoline yellow/i,any:1,m:'core'},
+ {g:'Emulgatoren CMC / Polysorbate',e:['466','432','433','434','435','436'],n:/carboxymethyl|polysorbat/i,any:1,m:'core'},
+ {g:'Carrageen',e:['407','407a'],n:/carrag/i,any:1,m:'core'},
+ {g:'Phosphate',e:['338','339','340','341','343','450','451','452'],n:/phosphorsäure|phosphoric acid|phosphat/i,any:0,m:'core'},
+ {g:'Säuerungsmittel',e:['296','330','270','334','335','336','337'],n:/apfelsäure|malic acid|citronensäure(?!ester)|zitronensäure(?!ester)|citric acid|milchsäure(?!bakt)|lactic acid|weinsäure|tartrat|tartaric/i,any:0,m:'drink'},
+ {g:'Säureregulator Natriumcitrate',e:['331'],n:/natriumcitrat|sodium citrate/i,any:0,m:'drink'},
+ {g:'Polyole',e:['968','953','966','965','421','420','967'],n:/erythrit|isomalt|lactit|maltit|mannit|sorbit(?!an)|xylit/i,any:1,m:'hint'},
+ {g:'Titandioxid E171',e:['171'],n:/titandioxid|titanium dioxide|dioxyde de titane/i,any:1,m:'ko'}];
+const reBenz=/benzoat|benzoate|benzoesäure|benzoic|\bE\s?-?21[0-3]\b/i;
+const reVitC=/vitamin c|ascorbinsäure|ascorbic|ascorbat|\bE\s?-?30[0-2]\b/i;
+
+function eNums(text,tags){const s=new Set();for(const m of (text||'').matchAll(/\bE\s?-?(\d{3})([a-d])?\b/gi)){s.add(m[1]);if(m[2])s.add(m[1]+m[2].toLowerCase())}
+  const off=new Set();(tags||[]).forEach(t=>{const m=t.match(/^en:e(\d{3})([a-z])?/);if(m){off.add(m[1]);if(m[2])off.add(m[1]+m[2])}});return{s,off}}
+
+/* ---------- Bewertung ---------- */
+const REF={his:16,ile:30,leu:61,lys:48,sa:23,aa:41,thr:25,trp:7,val:40};
+const AA=[['his','Histidin'],['ile','Isoleucin'],['leu','Leucin'],['lys','Lysin'],['met','Methionin'],['cys','Cystein'],['phe','Phenylalanin'],['tyr','Tyrosin'],['thr','Threonin'],['trp','Tryptophan'],['val','Valin']];
+function aaScore(a){if(!a)return null;const g=k=>num(a[k]);const need=['his','ile','leu','lys','met','phe','thr','trp','val'];if(need.some(k=>g(k)==null))return null;
+  const v={his:g('his'),ile:g('ile'),leu:g('leu'),lys:g('lys'),sa:g('met')+(g('cys')||0),aa:g('phe')+(g('tyr')||0),thr:g('thr'),trp:g('trp'),val:g('val')};
+  let min=Infinity,lim='';const names={his:'Histidin',ile:'Isoleucin',leu:'Leucin',lys:'Lysin',sa:'Methionin + Cystein',aa:'Phenylalanin + Tyrosin',thr:'Threonin',trp:'Tryptophan',val:'Valin'};
+  for(const k in REF){const sc=v[k]*10/REF[k];if(sc<min){min=sc;lim=names[k]}}return{min,lim}}
+
+const isDrink=p=>!!p.drink;
+function kcalOf(p){return num(p.kcal)}
+
+function evaluate(p,path){
+  const I=p.ingr||'';const hasI=I.trim().length>3;
+  const adds=hasI?parseAdd(I):[];
+  const r=[];
+  const sug=num(p.sugar),sat=num(p.satfat),pro=num(p.prot),carb=num(p.carbs),kcal=kcalOf(p),drink=isDrink(p);
+
+  r.push({id:'K1',t:'Nutzen',o:['0','1','KO'],v:'1',why:'Kann der Scanner nicht wissen. Standard: <b>Komfort (+1)</b>, die Lücke liesse sich mit Essen schliessen. 0 bei belegtem Bedarf, K.O. bei Wundversprechen.'});
+
+  // K2
+  if(hasI){const n=adds.length;r.push({id:'K2',t:'Zutatenliste',o:['0','1','2'],v:n<=1?'0':n<=4?'1':'2',why:`<b>${n} Zusatzstoff${n===1?'':'e'}</b> mit Klassenwort${n?': '+adds.map(a=>esc(a.cls+' '+a.name)).join(' · '):''}.`})}
+  else if(p.tags&&p.tags.length){const t=p.tags.filter(x=>!/^en:e(300|301|302|101|160a|170|504)/.test(x));const n=t.length;r.push({id:'K2',t:'Zutatenliste',o:['0','1','2'],v:n<=1?'0':n<=4?'1':'2',why:`Keine Zutatenliste, laut Datenbank <b>${n} Zusatzstoffe</b> (${esc(t.map(x=>x.replace('en:','').toUpperCase()).join(', '))}). Ungenau, Packung prüfen.`})}
+  else r.push({id:'K2',t:'Zutatenliste',o:['0','1','2'],v:null,why:'Keine Zutatenliste vorhanden. Unten ergänzen oder Stufe wählen.'});
+
+  // K3
+  if(hasI||(p.tags&&p.tags.length)){
+    const {s,off}=eNums(I,p.tags);const addTxt=adds.map(a=>a.cls+' '+a.name).join(' | ');
+    const lax=/abführend|laxative|laxatif/i.test(I+' '+(p.warn||''));
+    const hit=[],note=[];let ko=false;
+    for(const k of K3){const eHit=k.e.some(e=>s.has(e)||(k.g!=='Phosphate'&&off.has(e)));const nHit=k.n.test(k.any?I:addTxt);if(!(eHit||nHit))continue;
+      if(k.m==='ko'){ko=true;hit.push(k.g)}
+      else if(k.m==='core'||(k.m==='drink'&&drink)||(k.m==='hint'&&lax))hit.push(k.g);
+      else note.push(k.m==='drink'?`${k.g} zählt nur bei Drinks`:`${k.g} ohne Abführ-Hinweis zählt nicht`)}
+    const n=hit.filter(g=>!g.startsWith('Titan')).length;
+    r.push({id:'K3',t:'Kritische Zusatzstoffe',o:['0','1','2','KO'],v:ko?'KO':n===0?'0':n===1?'1':'2',why:(hit.length?`Gefunden: <b>${esc(hit.join(', '))}</b>.`:'Keine Gruppe der Warnliste gefunden.')+(note.length?' '+esc(note.join('; '))+'.':'')});
+  } else r.push({id:'K3',t:'Kritische Zusatzstoffe',o:['0','1','2','KO'],v:null,why:'Keine Zutatenliste vorhanden.'});
+
+  // K4
+  {let v,why;const kl='<a href="https://www.koelnerliste.com" target="_blank" rel="noopener">Kölner Liste</a> / <a href="https://www.wetestyoucompete.com" target="_blank" rel="noopener">Informed Sport</a>';
+   if(p.seal==='ok'){v='-1';why='Im Datenbank-Eintrag bestätigt: <b>−1</b>.'}
+   else if(p.seal==='seal'){v=p.origin?'0':'1';why=`Siegel vorhanden, aber noch nicht bestätigt. Produkt in ${kl} suchen, dann unten „bestätigt“ wählen.`}
+   else if(p.origin){v='0';why=`Herkunft angegeben: <b>${esc(p.origin)}</b>. Kein Prüfsiegel erfasst.`}
+   else{v='1';why='Keine Herkunft und kein Siegel in den Daten. Steht auf der Packung ein Herstellungsland? Dann 0 wählen oder unten eintragen.'}
+   r.push({id:'K4',t:'Belege und Herkunft',o:['-1','0','1'],v,why})}
+
+  // K5
+  if(hasI){
+    const pat={an:/molke|whey|lactos[eé]rum|milchprotein|milcheiweiss|milcheiweiß|milk protein|milchpulver|magermilch|vollmilch|milk powder|skim(?:med)? milk|casein|kasein|caseinat|lactalbumin|quark|(?<![a-zäöü(])milch(?![a-zäöü])|(?<![a-zäöü])(?:ei|eier|eiklar\w*|vollei\w*|hühnerei\w*|eialbumin|egg|eggs|egg white|albumin)(?![a-zäöü])/i,
+      co:/kollagen|collagen|gelatine|gelatin/i,
+      so:/soja ?-?(?:protein|eiweiss|eiweiß|isolat|mehl|bohne)|soy ?(?:protein|isolate|flour)/i,
+      pl:/(erbsen?|reis|hanf|weizen|kürbiskern|sonnenblumen|ackerbohnen|lupinen|fava|faba|pea|brown rice|rice|hemp|wheat|pumpkin seed|sunflower|lupin)\s*-?\s*(?:protein|eiweiss|eiweiß|isolat|isolate|gluten)/gi};
+    const idx={};for(const k of ['an','co','so']){const i=I.search(pat[k]);if(i>=0)idx[k]=i}
+    const pl=[...I.matchAll(pat.pl)];if(pl.length)idx.pl=pl[0].index;
+    const first=Object.keys(idx).sort((a,b)=>idx[a]-idx[b])[0];
+    const kinds=new Set(pl.map(m=>m[1].toLowerCase().replace(/^erbsen$/,'erbse').replace(/^(brown )?rice$/,'reis').replace(/^pea$/,'erbse')));
+    let v=null,why='Keine Proteinquelle erkannt. Bitte wählen.';
+    if(first==='an'){v='0';why='Erste Proteinquelle: <b>'+esc(I.match(pat.an)[0])+'</b> (Milch, Molke, Casein oder Ei).'}
+    else if(first==='co'){v='2';why='Erste Proteinquelle: <b>Kollagen</b>, unvollständig (kein Tryptophan).'}
+    else if(first==='so'){v='1';why='Erste Proteinquelle: <b>Soja</b>.'}
+    else if(first==='pl'){const n=kinds.size+(idx.so!=null?1:0);v=n>=2?'1':'2';why=n>=2?`Pflanzliche Mischung: <b>${esc([...kinds].join(', '))}</b>.`:`Einzelne Pflanze: <b>${esc(pl[0][0])}</b>, oft mit knapper Aminosäure.`}
+    r.push({id:'K5',t:'Proteinquelle',o:['0','1','2'],v,why});
+  } else r.push({id:'K5',t:'Proteinquelle',o:['0','1','2'],v:null,why:'Keine Zutatenliste vorhanden.'});
+
+  // K6
+  {const reAA=new RegExp(`(?<![${L}])(?:l-?\\s?)?(glycin|taurin|glutamin|arginin|leucin|isoleucin|valin|lysin|citrullin|bcaa|eaa)e?s?(?![${L}])`,'gi');
+   const fr=hasI?[...I.matchAll(reAA)]:[];
+   const withQty=fr.filter(m=>/^\s*[\(\[:]?\s*\d+[.,]?\d*\s*(%|mg|g)/i.test(I.slice(m.index+m[0].length,m.index+m[0].length+16)));
+   const sc=aaScore(p.aa);let v,why;
+   if(fr.length&&withQty.length<fr.length){v='KO';why=`Freie Aminosäure ohne Mengenangabe: <b>${esc(fr.map(m=>m[0]).join(', '))}</b>. Möglicher Amino-Spiking. Hat sie einen erkennbaren Zweck, wähle +1.`}
+   else if(fr.length){v='1';why=`Beworbene Zusätze mit Menge: <b>${esc(fr.map(m=>m[0]).join(', '))}</b>.`}
+   else if(sc){v=sc.min>=1?'0':'1';why=`Profil erfasst, kleinster Score <b>${fmt(sc.min,2)}</b> (${esc(sc.lim)}).`+(sc.min>=1?' Vollständig.':' Unter 1.')}
+   else{v='1';why='Keine freien Aminosäuren gefunden, aber <b>kein Profil</b> erfasst: nicht prüfbar (+1). Zeigt die Packung eine Aminosäurentabelle, unten eintragen.'}
+   r.push({id:'K6',t:'Aminosäuren',o:['0','1','KO'],v,why})}
+
+  // K7
+  {const lo=drink?2.5:5,hi=drink?11.25:22.5,u=drink?'ml':'g';
+   r.push({id:'K7',t:'Zucker',o:['0','1','2'],v:sug==null?null:sug<=lo?'0':sug<=hi?'1':'2',why:sug==null?'Zuckerwert fehlt.':`<b>${fmt(sug)} g</b> pro 100 ${u} (Grenzen ${fmt(lo,2)} / ${fmt(hi,2)} g).`})}
+  // K8
+  {const trans=num(p.trans)>0||/(?<!nicht |non-?|un)(?:teil)?gehärtet|(?<!non-?|un)hydrogenated|hydrogéné/i.test(I);
+   r.push({id:'K8',t:'Fett',o:['0','1','2'],v:trans?'2':sat==null?null:sat<=1.5?'0':sat<=5?'1':'2',why:trans?'<b>Gehärtete Fette / Transfette</b> gefunden.':sat==null?'Wert für gesättigte Fette fehlt.':`<b>${fmt(sat)} g</b> gesättigte Fettsäuren pro 100 g.`})}
+
+  // Pfad
+  const P=[];
+  if(path==='A'){
+    const port=num(p.portion),leu=num(p.aa&&p.aa.leu);
+    if(leu!=null&&port!=null&&pro!=null){const pp=pro*port/100,lp=leu/100*pp;P.push({id:'A1',t:'Leucin pro Portion',o:['0','1','2'],v:lp>=2.5?'0':lp>=1.5?'1':'2',why:`${fmt(leu)} g pro 100 g Protein × ${fmt(pp)} g Protein pro Portion = <b>${fmt(lp,2)} g</b>.`})}
+    else P.push({id:'A1',t:'Leucin pro Portion',o:['0','1','2'],v:'1',why:'Leucin oder Portionsgrösse nicht erfasst: <b>nicht angegeben (+1)</b>. Unten Leucin und Portion eintragen.'});
+    P.push({id:'A2',t:'Protein pro 100 g',o:['0','1','2'],v:pro==null?null:pro>=75?'0':pro>=60?'1':'2',why:pro==null?'Proteinwert fehlt.':`<b>${fmt(pro)} g</b> Protein pro 100 g.`});
+  } else if(path==='B'){
+    const ra=carb!=null&&pro?carb/pro:null;
+    P.push({id:'B1',t:'KH : Protein',o:['0','1','2'],v:ra==null?null:ra<=2?'0':ra<=4?'1':'2',why:ra==null?'Kohlenhydrate oder Protein fehlen.':`${fmt(carb)} g ÷ ${fmt(pro)} g = <b>${fmt(ra)} : 1</b>.`});
+    if(hasI){const f3=firstThree(I),t3=f3.join(' | ');let v='0',why='Kein Maltodextrin, keine Fruktose und kein Sirup unter den ersten drei.';
+      if(/fru[ck]tose|sirup|syrup|sirop|isoglukose|isoglucose/i.test(t3)){v='2';why='Fruktose oder Sirup unter den ersten drei'}else if(/maltodextrin/i.test(t3)){v='1';why='Maltodextrin unter den ersten drei'}
+      if(v!=='0')why+=`: <b>${esc(f3.join(', '))}</b>.`;else if(/hafer|oat|vollkorn|whole ?grain/i.test(t3))why='Stärke aus Hafer oder Vollkorn: <b>'+esc(f3.join(', '))+'</b>.';
+      P.push({id:'B2',t:'Kohlenhydratquelle',o:['0','1','2'],v,why})}
+    else P.push({id:'B2',t:'Kohlenhydratquelle',o:['0','1','2'],v:null,why:'Keine Zutatenliste vorhanden.'});
+  } else {
+    const pc=pro!=null&&kcal?pro*4/kcal*100:null;
+    P.push({id:'C1',t:'Proteinanteil',o:['0','1','2'],v:pc==null?null:pc>=20?'0':pc>=12?'1':'2',why:pc==null?'Protein oder Energie fehlen.':`${fmt(pro)} g × 4 ÷ ${fmt(kcal,0)} kcal = <b>${fmt(pc,0)} %</b> der Energie.`});
+    const b=reBenz.test(I),c=reVitC.test(I);
+    P.push({id:'C2',t:'Benzoat plus Vitamin C',o:['0','1'],v:drink&&b&&c?'1':'0',why:!drink?'Kein Drink: trifft nicht zu.':b&&c?'<b>Benzoat und Vitamin C</b> zusammen (Benzolbildung möglich).':'Nicht beides zusammen gefunden.'});
+  }
+  return{core:r,path:P}}
+
+const pts=v=>v==null||v==='KO'?0:Number(v);
+function total(p,path,ov){const e=evaluate(p,path);const pick=c=>ov[c.id]??c.v;let core=0,pa=0,ko=[],open=[];
+  e.core.forEach(c=>{const v=pick(c);core+=pts(v);if(v==='KO')ko.push(c.id);if(v==null)open.push(c.id)});
+  e.path.forEach(c=>{const v=pick(c);pa+=pts(v);if(v==='KO')ko.push(c.id);if(v==null)open.push(c.id)});
+  const sum=core+pa,cls=ko.length||sum>=10?'r':sum>=4?'y':'g';
+  return{e,core,pa,sum,ko,open,cls,label:{g:'Empfehlenswert',y:'Gelegentlich',r:'Eher meiden'}[cls],sub:{g:'Gute Wahl.',y:'Bewusst wählen, Alternativen vergleichen.',r:'Besser eine Alternative suchen.'}[cls]}}
+
+function guessPath(p){const t=((p.name||'')+' '+(p.cats||[]).join(' ')).toLowerCase();
+  if(/gainer|mass|masse/.test(t))return'B';
+  if(p.drink||/riegel|\bbars?\b|barre|protein-bars|beverage|drink|getränk/.test(t))return'C';
+  if(/powder|pulver|whey|isolat|isolate|casein|protein-powders|poudre/.test(t))return'A';
+  const pr=num(p.prot),c=num(p.carbs);if(pr!=null&&pr>=50)return'A';if(c!=null&&pr!=null&&c>=50&&pr<35)return'B';return'C'}
+
+/* ---------- Zustand ---------- */
+let S=null;const HK='fitnesscheck-hist-v1';
+const loadH=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch{return[]}};
+function saveH(){if(!S)return;try{const h=loadH().filter(x=>x.key!==S.key);h.unshift({key:S.key,p:S.p,path:S.path,ov:S.ov,t:Date.now()});localStorage.setItem(HK,JSON.stringify(h.slice(0,20)))}catch{}renderHist()}
+function msg(t,ok){const m=$('#msg');m.textContent=t||'';m.className=ok?'ok':''}
+
+function open(p,path,ov){S={key:p.code||('m'+Date.now()),p,path:path||guessPath(p),ov:ov||{}};
+  $('#empty').hidden=true;$('#result').hidden=false;renderProd();renderForm();renderEval();saveH()}
+
+/* ---------- Darstellung ---------- */
+const lbl=v=>v==='KO'?'K.O.':v==='-1'?'−1':v==='0'?'0':'+'+v;
+const cc=v=>v==='KO'?'ck':v==='-1'?'cm':'c'+v;
+const pc=v=>v==null?'':v==='KO'?'pk':v==='-1'?'pm':'p'+v;
+function card(c,isPath){const cur=S.ov[c.id]??c.v;
+  return`<article class="card${isPath?' path':''}${cur==null?' need':''}"><div class="hd"><div><span class="id">${c.id}</span><span class="t">${esc(c.t)}</span></div><span class="pts ${pc(cur)}">${cur==null?'offen':lbl(cur)}</span></div>
+  <p class="why">${c.why}</p><div class="opts" role="group" aria-label="Stufe ${c.id}">${c.o.map(o=>`<button type="button" data-c="${c.id}" data-v="${o}" class="${cc(o)}${o===c.v?' auto':''}" aria-pressed="${o===cur}">${lbl(o)}</button>`).join('')}</div></article>`}
+function renderEval(){const T=total(S.p,S.path,S.ov);
+  $('#core').innerHTML=T.e.core.map(c=>card(c)).join('');$('#path').innerHTML=T.e.path.map(c=>card(c,1)).join('');
+  document.querySelectorAll('#pathSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.path));
+  const v=$('#verdict');v.className='verdict v-'+T.cls;
+  v.innerHTML=`<div class="sum">${T.sum}</div><div><div class="lab">${T.label}</div><p>Kern ${T.core} + Pfad ${S.path} ${T.pa} = ${T.sum} Punkte. ${T.ko.length?'<b>K.O. bei '+T.ko.join(', ')+'.</b> ':''}${T.sub}</p>${T.open.length?`<p><b>${T.open.length} Punkt${T.open.length>1?'e':''} offen</b> (${T.open.join(', ')}): Daten fehlen, unten ergänzen oder Stufe wählen.</p>`:''}</div>`;
+  ['g','y','r'].forEach((k,i)=>$('#scale').children[i].classList.toggle('on',k===T.cls))}
+function renderProd(){const p=S.p;
+  $('#prod').innerHTML=`${p.img?`<img src="${esc(p.img)}" alt="">`:''}<div style="grid-column:${p.img?'2':'1/-1'}"><h2>${esc(p.name||'Unbenanntes Produkt')}</h2><div class="meta">${esc([p.brand,p.code?'Barcode '+p.code:'',{off:'Daten: Open Food Facts',man:'Von Hand erfasst',demo:'Testetikett aus der Testmappe'}[p.src]].filter(Boolean).join(' · '))}</div></div>`}
+
+const FIELDS=[['name','Produktname','text','wide'],['ingr','Zutatenliste (vom Etikett kopieren)','area','wide'],
+ ['kcal','Energie kcal / 100 g'],['prot','Eiweiss g / 100 g'],['carbs','Kohlenhydrate g / 100 g'],['sugar','davon Zucker g / 100 g'],['satfat','gesättigte Fette g / 100 g'],['portion','Portion in g'],
+ ['origin','Herkunft / Herstellungsland','text'],['seal','Prüfsiegel','sel'],['drink','Drink (Werte pro 100 ml)','chk'],['warn','Abführ-Hinweis auf der Packung','chk2']];
+function renderForm(){const p=S.p;
+  $('#form').innerHTML=FIELDS.map(([k,l,t,w])=>{
+    if(t==='area')return`<label class="wide">${l}<textarea data-f="${k}">${esc(p[k])}</textarea></label>`;
+    if(t==='sel')return`<label>${l}<select data-f="seal"><option value="">keins</option><option value="seal"${p.seal==='seal'?' selected':''}>Siegel auf Packung</option><option value="ok"${p.seal==='ok'?' selected':''}>In Datenbank bestätigt</option></select></label>`;
+    if(t==='chk')return`<label class="chk"><input type="checkbox" data-f="drink"${p.drink?' checked':''}>${l}</label>`;
+    if(t==='chk2')return`<label class="chk"><input type="checkbox" data-f="warn"${p.warn?' checked':''}>${l}</label>`;
+    return`<label class="${w||''}">${l}<input data-f="${k}" ${t==='text'?'':'inputmode="decimal"'} value="${esc(p[k])}"></label>`}).join('')
+   +`<h4>Aminosäuren, g pro 100 g Protein (für K6 und A1)</h4>`+AA.map(([k,n])=>`<label>${n}<input data-a="${k}" inputmode="decimal" value="${esc(p.aa&&p.aa[k])}"></label>`).join('')}
+
+function renderHist(){const h=loadH();$('#histWrap').hidden=!h.length;
+  $('#hist').innerHTML=h.map((x,i)=>{const T=total(x.p,x.path,x.ov||{});return`<button type="button" data-h="${i}"><span class="nm">${esc(x.p.name||x.p.code||'Produkt')}</span><span class="vv" style="color:var(--${T.cls})">${T.sum} · ${T.label}</span></button>`}).join('')}
+
+/* ---------- Daten holen ---------- */
+async function lookup(code){code=String(code).replace(/\D/g,'');if(code.length<6){msg('Bitte einen gültigen Barcode (EAN) eingeben.');return}
+  $('#code').value=code;msg('Suche '+code+' in Open Food Facts …',1);
+  try{const f='code,product_name,product_name_de,brands,image_front_small_url,ingredients_text,ingredients_text_de,additives_tags,labels_tags,origins,manufacturing_places,emb_codes,categories_tags,quantity,product_quantity_unit,serving_quantity,nutriments';
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${f}`);
+    const j=await r.json();
+    if(j.status!==1||!j.product){msg('Nicht in Open Food Facts gefunden. Trag die Werte vom Etikett ein.');open({code,src:'man',name:'',ingr:''},'A');$('#dataPanel').open=true;return}
+    const d=j.product,n=d.nutriments||{};
+    const kcal=n['energy-kcal_100g']??(n.energy_100g!=null?n.energy_100g/4.184:null);
+    const cats=d.categories_tags||[];const q=(d.quantity||'')+' '+(d.product_quantity_unit||'');
+    const drink=/\d\s*(ml|cl|l)\b/i.test(q)&&!/powder|pulver|poudre/i.test(cats.join(' ')+' '+(d.product_name||''));
+    const lab=(d.labels_tags||[]).join(' ');
+    const p={code,src:'off',name:d.product_name_de||d.product_name||'',brand:d.brands||'',img:d.image_front_small_url||'',
+      ingr:d.ingredients_text_de||d.ingredients_text||'',tags:d.additives_tags||[],cats,
+      kcal:kcal!=null?Math.round(kcal):'',prot:n.proteins_100g??'',carbs:n.carbohydrates_100g??'',sugar:n.sugars_100g??'',satfat:n['saturated-fat_100g']??'',trans:n['trans-fat_100g']??'',
+      portion:d.serving_quantity||'',origin:[d.origins,d.manufacturing_places].filter(Boolean).join(', '),
+      seal:/informed|koelner|kolner|kölner|cologne/.test(lab)?'seal':'',drink};
+    open(p);const miss=[!p.ingr&&'Zutaten',p.sugar===''&&'Zucker',p.prot===''&&'Protein'].filter(Boolean);
+    msg(miss.length?`Gefunden. Es fehlen: ${miss.join(', ')}. Unten ergänzen.`:'Gefunden: '+(p.name||code),1);
+    if(miss.length)$('#dataPanel').open=true;
+    $('#result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }catch(e){msg('Datenbank nicht erreichbar ('+e.message+'). Prüfe die Verbindung oder trag das Etikett von Hand ein.')}}
+
+/* ---------- Scanner ---------- */
+let qr=null;
+const fmts=()=>{const F=Html5QrcodeSupportedFormats;return[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128]};
+async function stopScan(){if(qr&&qr.isScanning){try{await qr.stop()}catch{}}$('#scanbox').hidden=true;$('#scanBtn').hidden=false}
+async function startScan(){if(!window.Html5Qrcode){msg('Scanner lädt noch, bitte gleich nochmal tippen.');return}
+  $('#scanBtn').hidden=true;$('#scanbox').hidden=false;msg('Halte den Barcode waagrecht in den Rahmen.',1);
+  qr=qr||new Html5Qrcode('reader',{formatsToSupport:fmts(),experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+  try{await qr.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.max(120,Math.min(w*.85,360)|0),height:Math.max(60,Math.min(h*.45,170)|0)})},async code=>{if(navigator.vibrate)navigator.vibrate(80);await stopScan();lookup(code)},()=>{})}
+  catch(e){await stopScan();msg('Kamera nicht verfügbar. Die Seite braucht HTTPS und deine Erlaubnis. Nutze sonst „Foto vom Barcode“ oder tippe den Code ein.')}}
+$('#scanBtn').onclick=startScan;$('#stopBtn').onclick=()=>{stopScan();msg('')};
+$('#photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!window.Html5Qrcode){msg('Scanner lädt noch.');return}
+  msg('Lese Barcode aus dem Foto …',1);try{const r=new Html5Qrcode('filereader',{formatsToSupport:fmts(),verbose:false});const code=await r.scanFile(f,false);lookup(code)}catch{msg('Kein Barcode im Foto erkannt. Näher ran und scharf fotografieren.')}e.target.value=''};
+$('#codeForm').onsubmit=e=>{e.preventDefault();lookup($('#code').value)};
+$('#manualBtn').onclick=()=>{open({src:'man',name:'',ingr:''},'A');$('#dataPanel').open=true;msg('Trag Nährwerte und Zutaten vom Etikett ein.',1);$('#dataPanel').scrollIntoView()};
+$('#demoBtn').onclick=()=>{open({src:'demo',code:'',name:'Weight Gainer (Testetikett)',brand:'',
+  ingr:'Maltodextrin, Fruktose, Magermilchpulver (MILCH), mittelkettige Triglyceride als Pulver (MCT-Pulver) [Kokosnuss, Sonnenblume], Glukosesirup, MILCHeiweiss, Emulgator: Citronensäureester von Mono- und Diglyceriden von Speisefettsäuren, Antioxidationsmittel: stark tocopherolhaltige Extrakte, MILCHeiweiss (Kasein), 16 % fettarmes Kakaopulver, Molkenprotein (MILCH), Verdickungsmittel: Guarkernmehl, Calciumsalze der Zitronensäure, Aromen (MILCH), L-Carnitin (0,1 %), Natriumchlorid, Vitamin C, Magnesiumcarbonat, Niacin, Vitamin E, Pantothensäure, Vitamin B6, Vitamin B2, Vitamin B1, Folsäure, Vitamin B12.',
+  kcal:412,prot:15,carbs:70,sugar:32,satfat:6.7,portion:100,origin:'Germany',seal:'',drink:false,
+  aa:{his:2.7,ile:5.9,leu:10.3,lys:8,met:2.7,cys:1,phe:5,tyr:5.5,thr:5,trp:1.6,val:7.1}},'B');msg('Testetikett geladen. Erwartet laut Lösung: 10 Punkte, eher meiden.',1);$('#result').scrollIntoView()};
+
+/* ---------- Eingaben ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&S){const id=b.dataset.c,v=b.dataset.v;const c=[...total(S.p,S.path,{}).e.core,...total(S.p,S.path,{}).e.path].find(x=>x.id===id);
+    if(c&&c.v===v)delete S.ov[id];else S.ov[id]=v;renderEval();saveH();return}
+  const p=e.target.closest('[data-p]');if(p&&S){S.path=p.dataset.p;renderEval();saveH();return}
+  const h=e.target.closest('[data-h]');if(h){const x=loadH()[+h.dataset.h];if(x){open(x.p,x.path,x.ov);msg('');$('#result').scrollIntoView()}}});
+$('#form').addEventListener('input',e=>{if(!S)return;const t=e.target;
+  if(t.dataset.a){S.p.aa=S.p.aa||{};S.p.aa[t.dataset.a]=t.value}
+  else if(t.dataset.f){S.p[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.f==='name')renderProd()}
+  renderEval();saveH()});
+$('#form').addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox]'))$('#form').dispatchEvent(new Event('input'))});
+$('#resetOv').onclick=()=>{if(S){S.ov={};renderEval();saveH()}};
+$('#clearHist').onclick=()=>{try{localStorage.removeItem(HK)}catch{}renderHist()};
+renderHist();
+}
+</script>
+</body>
+</html>
