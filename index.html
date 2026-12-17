@@ -172,7 +172,7 @@ a{color:var(--b)}
 <main class="wrap">
 <section id="empty">
 <div class="panel"><div class="big" id="dbCount">…</div><h3>Fitnessprodukte gespeichert</h3><p>Mit vollständigen Nährwerten und Zutaten aus Open Food Facts, direkt auf dieser Seite. Fehlt ein Produkt, wird live in Open Food Facts gesucht.</p></div>
-<div class="panel"><div class="big" id="labCount">…</div><h3>Marken mit Drittlabortest</h3><p>Liste von Informed Sport. Sie fliesst in K4 Belege und Herkunft ein.</p></div>
+<div class="panel"><div class="big" id="labCount">…</div><h3>Marken mit Drittlabortest</h3><p>Kölner Liste (mit 2095 einzelnen Produkten) und Informed Sport. Sie fliessen in K4 Belege und Herkunft ein.</p></div>
 <div class="panel"><div class="big">0 Punkte</div><h3>ohne Daten</h3><p>Fehlen Zutaten oder Nährwerte, gibt es keine Bewertung. Du trägst die Werte vom Etikett ein, und sie bleiben auf deinem Gerät gespeichert.</p></div>
 </section>
 
@@ -205,7 +205,7 @@ a{color:var(--b)}
 <div class="hist" id="hist"></div>
 </section>
 
-<p class="note">Orientierung, keine Diagnose. Stufengrenzen aus dem Fitness Check (Quellen: Testmappe, Seite 3). Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL), Stand der gespeicherten Daten Dezember 2026. Laborprogramme: <a href="https://sport.wetestyoutrust.com/certified-brands" target="_blank" rel="noopener">Informed Sport</a> (Markenliste vom <span id="labDate"></span>). Eine Marke auf der Liste heisst nicht, dass jedes ihrer Produkte geprüft ist.</p>
+<p class="note">Orientierung, keine Diagnose. Stufengrenzen aus dem Fitness Check (Quellen: Testmappe, Seite 3). Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL), Stand der gespeicherten Daten Dezember 2026. Laborprogramme: <a href="https://www.koelnerliste.com/produkt-datenbank" target="_blank" rel="noopener">Kölner Liste</a> und <a href="https://sport.wetestyoutrust.com/certified-brands" target="_blank" rel="noopener">Informed Sport</a> (Stand <span id="labDate"></span>). Eine Marke auf der Liste heisst nicht, dass jedes ihrer Produkte geprüft ist.</p>
 </main>
 
 <div id="scan" hidden role="dialog" aria-modal="true" aria-label="Barcode-Scanner">
@@ -233,17 +233,31 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 /* ---------- Daten laden ---------- */
 let DB=null,DBidx=null,LAB=null,LABmap=null;
 const dbReady=fetch('data/products.json').then(r=>r.json()).then(a=>{DB=a;DBidx=new Map(a.map(x=>[x.c,x]));$('#dbCount').textContent=a.length.toLocaleString('de-CH');return a}).catch(()=>{$('#dbCount').textContent='–';DB=[];DBidx=new Map()});
+let KLprod=null;
 const labReady=fetch('data/labtests.json').then(r=>r.json()).then(j=>{LAB=j;LABmap=new Map();
-  const add=(k,v)=>{k=norm(k);if(k)LABmap.set(k,v)};
+  const add=(k,v)=>{k=norm(k);if(!k)return;const a=LABmap.get(k)||[];if(!a.some(x=>x.prog===v.prog))a.push(v);LABmap.set(k,a)};
   j.informedSport.forEach(([n,slug])=>{const v={prog:'informedSport',name:n,slug};add(n,v);add(slug.replace(/-/g,' '),v)});
-  (j.koelnerListe||[]).forEach(([n,slug])=>add(n,{prog:'koelnerListe',name:n,slug}));
-  for(const [k,al] of Object.entries(j.aliases||{})){const v=LABmap.get(norm(k));if(v)al.forEach(a=>add(a,v))}
-  $('#labCount').textContent=j.informedSport.length+j.koelnerListe.length;$('#labDate').textContent=new Date(j.updated+'T12:00').toLocaleDateString('de-CH');
-}).catch(()=>{LABmap=new Map()});
-function labFor(brand){if(!LABmap||!brand)return null;
-  for(const b0 of String(brand).split(/[,;/]/)){const b=norm(b0);if(!b)continue;if(LABmap.has(b))return LABmap.get(b);
-    for(const [k,v] of LABmap)if(k.length>=4&&(b.startsWith(k+' ')||b.endsWith(' '+k)))return v}
-  return null}
+  for(const [k,al] of Object.entries(j.aliases||{})){const v=(LABmap.get(norm(k))||[]).find(x=>x.prog==='informedSport');if(v)al.forEach(a=>add(a,v))}
+  const kl=j.koelnerListe||{brands:[],products:[]};
+  kl.brands.forEach(([co,names],ci)=>names.forEach(n=>add(n,{prog:'koelnerListe',name:names[0],co,ci})));
+  KLprod=kl.products;
+  $('#labCount').textContent=(j.informedSport.length+kl.brands.length).toLocaleString('de-CH');$('#labDate').textContent=new Date(j.updated+'T12:00').toLocaleDateString('de-CH');
+}).catch(()=>{LABmap=new Map();KLprod=[]});
+function labFor(brand){if(!LABmap||!brand)return[];const out=[];const put=a=>a.forEach(v=>{if(!out.some(x=>x.prog===v.prog))out.push(v)});
+  for(const b0 of String(brand).split(/[,;/]/)){const b=norm(b0);if(!b)continue;if(LABmap.has(b))put(LABmap.get(b));
+    for(const [k,v] of LABmap)if(k.length>=4&&(b.startsWith(k+' ')||b.endsWith(' '+k)))put(v)}
+  return out}
+// Produkt genau auf der Kölner Liste? Gleiche Firma und fast alle Wörter des Listennamens im Produktnamen
+const FLAV=new Set('chocolate choco choc schoko schokolade chocolat milk vanilla vanille strawberry erdbeere erdbeer fraise cookies cookie cream creme banana banane peach pfirsich peche lemon zitrone citron lime limette cherry kirsch kirsche cerise coconut kokos coco caramel karamell salted peanut erdnuss butter berry berries beere beeren mango passionfruit passion fruit maracuja orange apple apfel cranberry raspberry himbeer himbeere grapefruit pink blackcurrant currant johannisbeere black white dark double rich delicious ice iced tea cola punch ananas pineapple neutral unflavoured unflavored natur nature sans arome hazelnut haselnuss nut nuss nougat cinnamon zimt pistachio pistazie latte cappuccino coffee kaffee mocha mint minze melon melone watermelon tropical cheesecake brownie cake crisp crispy biscuit toffee yogurt joghurt flavor flavour geschmack sorte goût gout'.split(' '));
+const toks=s=>norm(String(s||'').replace(/\+/g,' ').replace(/(\w)plus\b/gi,'$1')).split(' ').filter(w=>w&&w!=='plus'&&!/^\d+(g|kg|ml|l|kaps|caps|stk)$/.test(w)&&!/^(kaps|kapseln|caps|capsules|powder|pulver|ampulle|g|kg|ml|x)$/.test(w));
+function klMatch(p,ci){if(ci==null||!KLprod)return null;const have=new Set(toks((p.name||'')+' '+(p.brand||'')));
+  const brandW=new Set(LAB.koelnerListe.brands[ci][1].flatMap(n=>toks(n)));let best=null;
+  for(const [i,name,slug] of KLprod){if(i!==ci)continue;const t=toks(name).filter(w=>!brandW.has(w));
+    const core=t.filter(w=>!FLAV.has(w)),fl=t.filter(w=>FLAV.has(w));if(!core.length||(core.length===1&&core[0].length<4))continue;
+    if(!core.every(w=>have.has(w)))continue;
+    const exact=fl.every(w=>have.has(w));const sc=(exact?100:0)+core.length*2+fl.filter(w=>have.has(w)).length;
+    if(!best||sc>best.sc)best={name,slug,exact,sc}}
+  return best}
 
 /* ---------- Zutaten zerlegen ---------- */
 function splitTop(s){const out=[];let d=0,cur='';for(let i=0;i<s.length;i++){const ch=s[i];if('([{'.includes(ch))d++;else if(')]}'.includes(ch))d=Math.max(0,d-1);if((ch===','||ch===';')&&d===0&&!(ch===','&&/\d/.test(s[i-1]||'')&&/\d/.test(s[i+1]||''))){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(x=>x.trim().replace(/[.\s]+$/,'')).filter(Boolean)}
@@ -320,15 +334,19 @@ function evaluate(p,path){
     r.push({id:'K3',t:'Kritische Zusatzstoffe',o:['0','1','2','KO'],v:ko?'KO':n===0?'0':n===1?'1':'2',k:'d',why:(hit.length?`Gefunden: <b>${esc(hit.join(', '))}</b>.`:'Keine Gruppe der Warnliste gefunden.')+(note.length?' '+esc(note.join('; '))+'.':'')});
   } else r.push(U('K3','Kritische Zusatzstoffe',['0','1','2','KO'],'Keine Zutatenliste.'));
 
-  {const lab=labFor(p.brand),sealLbl=(p.labels||[]).some(x=>/informed|koelner|kolner|cologne/.test(x));let v,k='d',why;
-   const prog=lab&&LAB?LAB.programs[lab.prog]:null;
-   const link=prog?`<a href="${esc(prog.brandUrl?prog.brandUrl+lab.slug:prog.url)}" target="_blank" rel="noopener">Produktliste von ${esc(lab.name)}</a>`:'';
+  {const labs=labFor(p.brand||(p.name||'').split(' ')[0]),sealLbl=(p.labels||[]).some(x=>/informed|koelner|kolner|cologne/.test(x));let v,k='d',why;
+   const IS=labs.find(x=>x.prog==='informedSport'),KL=labs.find(x=>x.prog==='koelnerListe');
+   const klp=KL?klMatch(p,KL.ci):null;
+   const lnk=x=>x.prog==='informedSport'?`<a href="${esc(LAB.programs.informedSport.brandUrl+x.slug)}" target="_blank" rel="noopener">Informed Sport</a>`:`<a href="${esc(LAB.programs.koelnerListe.url)}" target="_blank" rel="noopener">Kölner Liste</a>`;
+   const progs=labs.map(lnk).join(' und ');
    if(p.seal==='ok'){v='-1';why='Von dir in der Datenbank bestätigt: <b>−1</b>.'}
-   else if(lab&&sealLbl){v='-1';why=`<b>${esc(lab.name)}</b> steht bei ${esc(prog.name)}, und das Produkt trägt das Prüfsiegel: Drittlabortest (−1). Charge prüfen: ${link}.`}
-   else if(lab){v='0';why=`Marke <b>${esc(lab.name)}</b> lässt Produkte bei ${esc(prog.name)} testen, aber nicht jedes. Steht dieses Produkt in der ${link}? Dann −1 wählen.`}
-   else if(sealLbl){v=p.origin?'0':'1';why='Prüfsiegel laut Datenbank, Marke aber nicht auf der Liste gefunden. Siegel allein reicht nicht.'}
-   else if(p.origin){v='0';why=`Herkunft angegeben: <b>${esc(p.origin)}</b>. Marke nicht auf der Liste mit Drittlabortests.`}
-   else if(p.brand){v='1';k='r';why=`<b>${esc(p.brand)}</b> ist nicht auf der Liste mit Drittlabortests, und eine Herkunft ist nicht erfasst. Steht ein Herstellungsland auf der Packung? Dann 0.`}
+   else if(klp&&klp.exact){v='-1';why=`Auf der <b>Kölner Liste</b> gefunden: <a href="${esc(LAB.programs.koelnerListe.productUrl+klp.slug)}" target="_blank" rel="noopener">${esc(klp.name)}</a>. Drittlabortest bestätigt (−1).`}
+   else if(klp){v='0';why=`Die Produktlinie steht auf der <b>Kölner Liste</b>, aber als andere Sorte: <a href="${esc(LAB.programs.koelnerListe.productUrl+klp.slug)}" target="_blank" rel="noopener">${esc(klp.name)}</a>. Geprüft wird jede Sorte einzeln. Ist es deine Sorte, wähle −1.`}
+   else if(IS&&sealLbl){v='-1';why=`<b>${esc(IS.name)}</b> steht bei Informed Sport, und das Produkt trägt das Prüfsiegel: Drittlabortest (−1). Charge prüfen: ${lnk(IS)}.`}
+   else if(labs.length){v='0';why=`Marke <b>${esc(labs[0].name)}</b> lässt Produkte testen (${progs}), aber nicht jedes. Dieses Produkt habe ich ${KL?'auf der Kölner Liste ':''}nicht gefunden. Steht es dort? Dann −1 wählen.`}
+   else if(sealLbl){v=p.origin?'0':'1';why='Prüfsiegel laut Datenbank, Marke aber auf keiner Liste gefunden. Siegel allein reicht nicht.'}
+   else if(p.origin){v='0';why=`Herkunft angegeben: <b>${esc(p.origin)}</b>. Marke weder auf der Kölner Liste noch bei Informed Sport gefunden.`}
+   else if(p.brand){v='1';k='r';why=`<b>${esc(p.brand)}</b> steht weder auf der Kölner Liste noch bei Informed Sport, und eine Herkunft ist nicht erfasst. Steht ein Herstellungsland auf der Packung? Dann 0.`}
    else{v='1';k='r';why='Keine Marke, keine Herkunft und kein Siegel erfasst.'}
    r.push({id:'K4',t:'Belege und Herkunft',o:['-1','0','1'],v,k,why})}
 
