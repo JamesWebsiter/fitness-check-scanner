@@ -232,13 +232,13 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 
 /* ---------- Daten laden ---------- */
 let DB=null,DBidx=null,LAB=null,LABmap=null;
-const dbReady=fetch('data/products.json').then(r=>r.json()).then(a=>{DB=a;DBidx=new Map(a.map(x=>[x.c,x]));$('#dbCount').textContent=a.length.toLocaleString('de-CH');return a}).catch(()=>{$('#dbCount').textContent='–';DB=[];DBidx=new Map()});
+const dbReady=fetch('data/products.json?v=2026-12-17').then(r=>r.json()).then(a=>{DB=a;DBidx=new Map(a.map(x=>[x.c,x]));$('#dbCount').textContent=a.length.toLocaleString('de-CH');return a}).catch(()=>{$('#dbCount').textContent='–';DB=[];DBidx=new Map()});
 let KLprod=null;
-const labReady=fetch('data/labtests.json').then(r=>r.json()).then(j=>{LAB=j;LABmap=new Map();
+const labReady=fetch('data/labtests.json?v=2026-12-17b').then(r=>r.json()).then(j=>{LAB=j;LABmap=new Map();
   const add=(k,v)=>{k=norm(k);if(!k)return;const a=LABmap.get(k)||[];if(!a.some(x=>x.prog===v.prog))a.push(v);LABmap.set(k,a)};
   j.informedSport.forEach(([n,slug])=>{const v={prog:'informedSport',name:n,slug};add(n,v);add(slug.replace(/-/g,' '),v)});
   for(const [k,al] of Object.entries(j.aliases||{})){const v=(LABmap.get(norm(k))||[]).find(x=>x.prog==='informedSport');if(v)al.forEach(a=>add(a,v))}
-  const kl=j.koelnerListe||{brands:[],products:[]};
+  const kl=j.koelnerListe&&j.koelnerListe.brands?j.koelnerListe:{brands:[],products:[]};
   kl.brands.forEach(([co,names],ci)=>names.forEach(n=>add(n,{prog:'koelnerListe',name:names[0],co,ci})));
   KLprod=kl.products;
   $('#labCount').textContent=(j.informedSport.length+kl.brands.length).toLocaleString('de-CH');$('#labDate').textContent=new Date(j.updated+'T12:00').toLocaleDateString('de-CH');
